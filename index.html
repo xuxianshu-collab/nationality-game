@@ -45,23 +45,11 @@
     }
   </style>
   <script>
-    // Google Translate TTS function
-    function speakGoogle(text, lang = 'zh-CN') {
-      // Cancel any ongoing speech
-      window.speechSynthesis.cancel();
-      
-      // Create audio URL using Google Translate TTS API
-      const encodedText = encodeURIComponent(text);
-      const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodedText}&tl=${lang}&client=tw-ob`;
-      
-      const audio = new Audio(audioUrl);
+    // Play MP3 audio file
+    function playAudio(filename) {
+      const audio = new Audio(filename);
       audio.play().catch(err => {
         console.error('Audio play error:', err);
-        // Fallback to native speech synthesis
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = lang;
-        utterance.rate = 0.9;
-        window.speechSynthesis.speak(utterance);
       });
     }
   </script>
@@ -136,19 +124,19 @@
 
   <script>
     const countries = [
-      { name_kr: "중국", answer: "他是中国人", pinyin: "Tā shì Zhōngguó rén", emoji: "🏯", code: "cn", pinyin_raw: "Ta shi Zhongguo ren" },
-      { name_kr: "독일", answer: "他是德国人", pinyin: "Tā shì Déguó rén", emoji: "🍺", code: "de", pinyin_raw: "Ta shi Deguo ren" },
-      { name_kr: "멕시코", answer: "他是墨西哥人", pinyin: "Tā shì Mòxīgē rén", emoji: "🌮", code: "mx", pinyin_raw: "Ta shi Mexige ren" },
-      { name_kr: "미국", answer: "他是美国人", pinyin: "Tā shì Měiguó rén", emoji: "🗽", code: "us", pinyin_raw: "Ta shi Meiguo ren" },
-      { name_kr: "싱가포르", answer: "他是新加坡人", pinyin: "Tā shì Xīnjiāpō rén", emoji: "🦁", code: "sg", pinyin_raw: "Ta shi Xinjiapo ren" },
-      { name_kr: "영국", answer: "他是英国人", pinyin: "Tā shì Yīngguó rén", emoji: "🎡", code: "gb", pinyin_raw: "Ta shi Yingguo ren" },
-      { name_kr: "이탈리아", answer: "他是意大利人", pinyin: "Tā shì Yìdàlì rén", emoji: "🍕", code: "it", pinyin_raw: "Ta shi Yidali ren" },
-      { name_kr: "인도", answer: "他是印度人", pinyin: "Tā shì Yìndù rén", emoji: "🕌", code: "in", pinyin_raw: "Ta shi Yindu ren" },
-      { name_kr: "일본", answer: "他是日本人", pinyin: "Tā shì Rìběn rén", emoji: "⛩", code: "jp", pinyin_raw: "Ta shi Riben ren" },
-      { name_kr: "캐나다", answer: "他是加拿大人", pinyin: "Tā shì Jiānádà rén", emoji: "🍁", code: "ca", pinyin_raw: "Ta shi Jianada ren" },
-      { name_kr: "스페인", answer: "他是西班牙人", pinyin: "Tā shì Xībānyá rén", emoji: "💃", code: "es", pinyin_raw: "Ta shi Xibanya ren" },
-      { name_kr: "태국", answer: "他是泰国人", pinyin: "Tā shì Tàiguó rén", emoji: "🐘", code: "th", pinyin_raw: "Ta shi Taiguo ren" },
-      { name_kr: "한국", answer: "他是韩国人", pinyin: "Tā shì Hánguó rén", emoji: "🎎", code: "kr", pinyin_raw: "Ta shi Hanguo ren" }
+      { name_kr: "중국", answer: "他是中国人", pinyin: "Tā shì Zhōngguó rén", emoji: "🏯", code: "cn", audio: "zhongguo.mp3" },
+      { name_kr: "독일", answer: "他是德国人", pinyin: "Tā shì Déguó rén", emoji: "🍺", code: "de", audio: "deguo.mp3" },
+      { name_kr: "멕시코", answer: "他是墨西哥人", pinyin: "Tā shì Mòxīgē rén", emoji: "🌮", code: "mx", audio: "mexige.mp3" },
+      { name_kr: "미국", answer: "他是美国人", pinyin: "Tā shì Měiguó rén", emoji: "🗽", code: "us", audio: "meiguo.mp3" },
+      { name_kr: "싱가포르", answer: "他是新加坡人", pinyin: "Tā shì Xīnjiāpō rén", emoji: "🦁", code: "sg", audio: "xinjiapo.mp3" },
+      { name_kr: "영국", answer: "他是英国人", pinyin: "Tā shì Yīngguó rén", emoji: "🎡", code: "gb", audio: "yingguo.mp3" },
+      { name_kr: "이탈리아", answer: "他是意大利人", pinyin: "Tā shì Yìdàlì rén", emoji: "🍕", code: "it", audio: "yidali.mp3" },
+      { name_kr: "인도", answer: "他是印度人", pinyin: "Tā shì Yìndù rén", emoji: "🕌", code: "in", audio: "yindu.mp3" },
+      { name_kr: "일본", answer: "他是日本人", pinyin: "Tā shì Rìběn rén", emoji: "⛩", code: "jp", audio: "riben.mp3" },
+      { name_kr: "캐나다", answer: "他是加拿大人", pinyin: "Tā shì Jiānádà rén", emoji: "🍁", code: "ca", audio: "jianada.mp3" },
+      { name_kr: "스페인", answer: "他是西班牙人", pinyin: "Tā shì Xībānyá rén", emoji: "💃", code: "es", audio: "xibanya.mp3" },
+      { name_kr: "태국", answer: "他是泰国人", pinyin: "Tā shì Tàiguó rén", emoji: "🐘", code: "th", audio: "taiguo.mp3" },
+      { name_kr: "한국", answer: "他是韩国人", pinyin: "Tā shì Hánguó rén", emoji: "🎎", code: "kr", audio: "hanguo.mp3" }
     ];
 
     let currentIndex = 0;
@@ -210,8 +198,8 @@
       void illustration.offsetWidth;
       illustration.classList.add('float-anim');
       
-      // Add speak button handler
-      document.getElementById('speak-btn').onclick = () => speakQuestion(c);
+      // Add speak button handler - play question audio
+      document.getElementById('speak-btn').onclick = () => playAudio('question.mp3');
       
       // Re-initialize icons for newly added buttons if any
       lucide.createIcons();
@@ -235,9 +223,9 @@
       const resultBox = document.getElementById('result-text-box');
       resultBox.innerHTML = `<div class="cn-text text-lg text-center" style="color: #4a5568;"><div class="font-bold">${country.answer}</div><div class="text-sm" style="color:#718096;">${country.pinyin}</div></div>`;
       
-      // Setup speak button
+      // Setup speak button - play country audio
       document.getElementById('result-speak-btn').onclick = () => {
-        speakGoogle(country.answer, "zh-CN");
+        playAudio(country.audio);
       };
       
       overlay.classList.remove('hidden');
@@ -259,10 +247,6 @@
 
     function submitAnswer(isCorrect, country) {
       showResult(isCorrect, country);
-    }
-
-    function speakQuestion(country) {
-      speakGoogle("他是哪国人？", "zh-CN");
     }
 
     function showComplete() {
