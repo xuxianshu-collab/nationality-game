@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ko" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chinese Nationality Quiz</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: 'Noto Sans KR', sans-serif; }
+    .cn-text { font-family: 'Noto Sans SC', 'Noto Sans KR', sans-serif; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes slideUp {
+      0% { transform: translateY(20px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(237, 137, 54, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(237, 137, 54, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(237, 137, 54, 0); }
+    }
+    .animate-pop { animation: popIn 0.4s ease-out; }
+    .animate-slide { animation: slideUp 0.5s ease-out; }
+    .float-anim { animation: float 3s ease-in-out infinite; }
+    .recording { animation: pulse-ring 1.5s infinite; }
+
+    .result-overlay {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      border-radius: 1rem;
+      z-index: 20;
+      animation: popIn 0.3s ease-out;
+    }
+  </style>
+  <script>
+    // Google Translate TTS function
+    function speakGoogle(text, lang = 'zh-CN') {
+      // Cancel any ongoing speech
+      window.speechSynthesis.cancel();
+      
+      // Create audio URL using Google Translate TTS API
+      const encodedText = encodeURIComponent(text);
+      const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodedText}&tl=${lang}&client=tw-ob`;
+      
+      const audio = new Audio(audioUrl);
+      audio.play().catch(err => {
+        console.error('Audio play error:', err);
+        // Fallback to native speech synthesis
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = lang;
+        utterance.rate = 0.9;
+        window.speechSynthesis.speak(utterance);
+      });
+    }
+  </script>
+</head>
+<body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto" style="background: #f0f4f8;">
+    <!-- Main Container -->
+    <div class="min-h-full flex flex-col items-center justify-center px-4 py-8">
+      <!-- Card -->
+      <div id="quiz-card" class="relative w-full max-w-md rounded-2xl shadow-xl overflow-hidden" style="background: #ffffff;">
+        <!-- Header -->
+        <div id="header-bar" class="px-6 py-4 text-center" style="background: #1a365d;">
+          <p id="prompt-text" class="text-sm font-medium mb-1" style="color: #e2e8f0;">그림을 보고 질문에 답하시오.</p>
+          <div class="flex items-center justify-center gap-2">
+            <span id="progress-text" class="text-xs" style="color: #90cdf4;">1 / 13</span>
+          </div>
+        </div>
+        
+        <!-- Progress Bar -->
+        <div class="w-full h-1.5" style="background: #e2e8f0;">
+          <div id="progress-bar" class="h-full transition-all duration-500" style="background: #ed8936; width: 7.7%;"></div>
+        </div>
+        
+        <!-- Question -->
+        <div class="px-6 pt-5 text-center animate-slide">
+          <div class="flex items-center justify-center gap-3 mb-2">
+            <p id="question-cn" class="cn-text text-2xl font-bold" style="color: #1a365d;">他是哪国人？</p>
+            <button id="speak-btn" class="p-2 rounded-full transition-all cursor-pointer" style="background: #ed8936; color: #ffffff; border: none; display: flex; align-items: center; justify-content: center;">
+              <i data-lucide="volume-2" style="width: 20px; height: 20px;"></i>
+            </button>
+          </div>
+          <p id="question-pinyin" class="text-sm mt-1" style="color: #718096;">Tā shì nǎ guó rén?</p>
+        </div>
+        
+        <!-- Illustration Area -->
+        <div id="illustration-area" class="flex flex-col items-center justify-center py-6 px-6">
+          <div class="flex items-center justify-center gap-4">
+            <div id="country-illustration" class="text-7xl float-anim">🏯</div>
+            <div id="country-flag" class="text-7xl">🇨🇳</div>
+          </div>
+          <p id="country-hint" class="text-xs font-medium mt-3" style="color: #a0aec0;"></p>
+        </div>
+        
+        <!-- Result Overlay -->
+        <div id="result-overlay" class="result-overlay hidden" style="background: rgba(255,255,255,0.95);">
+          <p id="result-emoji" class="text-5xl mb-3"></p>
+          <p id="result-label" class="cn-text text-2xl font-bold mb-2"></p>
+          <div class="flex items-center justify-center gap-2">
+            <div id="result-text-box"></div>
+            <button id="result-speak-btn" class="p-2 rounded-full transition-all cursor-pointer" style="background: #ed8936; color: #ffffff; border: none; display: flex; align-items: center; justify-content: center;">
+              <i data-lucide="volume-2" style="width: 18px; height: 18px;"></i>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Options Container -->
+        <div class="px-6 pb-6">
+          <div id="options-container" class="grid grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+      
+      <!-- Completion Screen -->
+      <div id="complete-screen" class="hidden w-full max-w-md rounded-2xl shadow-xl p-10 text-center animate-pop" style="background: #ffffff;">
+        <p class="text-6xl mb-4">🎉</p>
+        <h2 class="text-2xl font-bold mb-2" style="color: #1a365d;">수고하셨습니다!</h2>
+        <p class="cn-text text-lg mb-1" style="color: #ed8936;">辛苦了！</p>
+        <p id="score-text" class="text-sm mt-4" style="color: #718096;"></p>
+        <button onclick="restartQuiz()" class="mt-6 px-6 py-2.5 rounded-lg font-medium text-sm cursor-pointer border-0" style="background: #1a365d; color: #ffffff;">다시 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const countries = [
+      { name_kr: "중국", answer: "他是中国人", pinyin: "Tā shì Zhōngguó rén", emoji: "🏯", code: "cn", pinyin_raw: "Ta shi Zhongguo ren" },
+      { name_kr: "독일", answer: "他是德国人", pinyin: "Tā shì Déguó rén", emoji: "🍺", code: "de", pinyin_raw: "Ta shi Deguo ren" },
+      { name_kr: "멕시코", answer: "他是墨西哥人", pinyin: "Tā shì Mòxīgē rén", emoji: "🌮", code: "mx", pinyin_raw: "Ta shi Mexige ren" },
+      { name_kr: "미국", answer: "他是美国人", pinyin: "Tā shì Měiguó rén", emoji: "🗽", code: "us", pinyin_raw: "Ta shi Meiguo ren" },
+      { name_kr: "싱가포르", answer: "他是新加坡人", pinyin: "Tā shì Xīnjiāpō rén", emoji: "🦁", code: "sg", pinyin_raw: "Ta shi Xinjiapo ren" },
+      { name_kr: "영국", answer: "他是英国人", pinyin: "Tā shì Yīngguó rén", emoji: "🎡", code: "gb", pinyin_raw: "Ta shi Yingguo ren" },
+      { name_kr: "이탈리아", answer: "他是意大利人", pinyin: "Tā shì Yìdàlì rén", emoji: "🍕", code: "it", pinyin_raw: "Ta shi Yidali ren" },
+      { name_kr: "인도", answer: "他是印度人", pinyin: "Tā shì Yìndù rén", emoji: "🕌", code: "in", pinyin_raw: "Ta shi Yindu ren" },
+      { name_kr: "일본", answer: "他是日本人", pinyin: "Tā shì Rìběn rén", emoji: "⛩", code: "jp", pinyin_raw: "Ta shi Riben ren" },
+      { name_kr: "캐나다", answer: "他是加拿大人", pinyin: "Tā shì Jiānádà rén", emoji: "🍁", code: "ca", pinyin_raw: "Ta shi Jianada ren" },
+      { name_kr: "스페인", answer: "他是西班牙人", pinyin: "Tā shì Xībānyá rén", emoji: "💃", code: "es", pinyin_raw: "Ta shi Xibanya ren" },
+      { name_kr: "태국", answer: "他是泰国人", pinyin: "Tā shì Tàiguó rén", emoji: "🐘", code: "th", pinyin_raw: "Ta shi Taiguo ren" },
+      { name_kr: "한국", answer: "他是韩国人", pinyin: "Tā shì Hánguó rén", emoji: "🎎", code: "kr", pinyin_raw: "Ta shi Hanguo ren" }
+    ];
+
+    let currentIndex = 0;
+    let correctCount = 0;
+    let currentCountry = null;
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function renderQuestion() {
+      const c = countries[currentIndex];
+      currentCountry = c;
+      document.getElementById('country-illustration').textContent = c.emoji;
+      
+      // 국기 이모지 대신 고화질 국기 이미지를 불러옵니다.
+      document.getElementById('country-flag').innerHTML = `<img src="https://flagcdn.com/w160/${c.code}.png" alt="${c.name_kr} 국기" class="w-24 h-auto rounded shadow-sm border border-gray-200">`;
+      
+      document.getElementById('progress-text').textContent = `${currentIndex + 1} / ${countries.length}`;
+      document.getElementById('progress-bar').style.width = `${((currentIndex + 1) / countries.length) * 100}%`;
+      document.getElementById('result-overlay').classList.add('hidden');
+      
+      // Create option buttons (correct answer + 3 random wrong answers)
+      const correctAnswer = c.answer;
+      const wrongAnswers = countries
+        .filter((_, idx) => idx !== currentIndex)
+        .map(item => item.answer)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+      
+      const options = [correctAnswer, ...wrongAnswers].sort(() => Math.random() - 0.5);
+      
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+      
+      options.forEach(option => {
+        const btn = document.createElement('button');
+        btn.className = 'px-3 py-3 rounded-lg font-medium cursor-pointer border-2 transition-all cn-text flex flex-col items-center gap-1 hover:bg-gray-50';
+        btn.style.borderColor = '#cbd5e0';
+        btn.style.background = '#ffffff';
+        btn.style.color = '#1a365d';
+        
+        // Find pinyin for this option
+        const country = countries.find(c => c.answer === option);
+        const pinyin = country ? country.pinyin : '';
+        
+        btn.innerHTML = `<span class="text-sm font-medium">${option}</span><span class="text-xs" style="color: #718096;">${pinyin}</span>`;
+        btn.onclick = () => submitAnswer(option === correctAnswer, c);
+        btn.disabled = false;
+        container.appendChild(btn);
+      });
+
+      // Re-trigger float animation
+      const illustration = document.getElementById('country-illustration');
+      illustration.classList.remove('float-anim');
+      void illustration.offsetWidth;
+      illustration.classList.add('float-anim');
+      
+      // Add speak button handler
+      document.getElementById('speak-btn').onclick = () => speakQuestion(c);
+      
+      // Re-initialize icons for newly added buttons if any
+      lucide.createIcons();
+    }
+
+    function showResult(correct, country) {
+      const overlay = document.getElementById('result-overlay');
+      
+      if (correct) {
+        correctCount++;
+        document.getElementById('result-emoji').textContent = '🎉';
+        document.getElementById('result-label').textContent = '太好了！ (잘했어요!)';
+        document.getElementById('result-label').style.color = '#38a169';
+      } else {
+        document.getElementById('result-emoji').textContent = '😊';
+        document.getElementById('result-label').textContent = '对不起。 (틀렸어요)';
+        document.getElementById('result-label').style.color = '#e53e3e';
+      }
+      
+      // Create result text box with answer and pinyin
+      const resultBox = document.getElementById('result-text-box');
+      resultBox.innerHTML = `<div class="cn-text text-lg text-center" style="color: #4a5568;"><div class="font-bold">${country.answer}</div><div class="text-sm" style="color:#718096;">${country.pinyin}</div></div>`;
+      
+      // Setup speak button
+      document.getElementById('result-speak-btn').onclick = () => {
+        speakGoogle(country.answer, "zh-CN");
+      };
+      
+      overlay.classList.remove('hidden');
+      lucide.createIcons();
+
+      // Disable all buttons
+      const buttons = document.getElementById('options-container').querySelectorAll('button');
+      buttons.forEach(btn => btn.disabled = true);
+
+      setTimeout(() => {
+        currentIndex++;
+        if (currentIndex >= countries.length) {
+          showComplete();
+        } else {
+          renderQuestion();
+        }
+      }, 2500);
+    }
+
+    function submitAnswer(isCorrect, country) {
+      showResult(isCorrect, country);
+    }
+
+    function speakQuestion(country) {
+      speakGoogle("他是哪国人？", "zh-CN");
+    }
+
+    function showComplete() {
+      document.getElementById('quiz-card').classList.add('hidden');
+      const screen = document.getElementById('complete-screen');
+      screen.classList.remove('hidden');
+      document.getElementById('score-text').textContent = `총 ${countries.length}문제 중 ${correctCount}문제를 맞췄습니다! (${Math.round(correctCount/countries.length*100)}%)`;
+    }
+
+    function restartQuiz() {
+      currentIndex = 0;
+      correctCount = 0;
+      shuffle(countries);
+      document.getElementById('quiz-card').classList.remove('hidden');
+      document.getElementById('complete-screen').classList.add('hidden');
+      renderQuestion();
+    }
+
+    // Mock Element SDK for standalone preview
+    window.elementSdk = {
+      init: function(options) {
+        if(options && options.defaultConfig) {
+          // Initialize with default config
+          if(options.onConfigChange) {
+            options.onConfigChange(options.defaultConfig);
+          }
+        }
+      },
+      setConfig: function() {}
+    };
+
+    const defaultConfig = {
+      prompt_text: '그림을 보고 질문에 답하시오.',
+      background_color: '#f0f4f8',
+      header_color: '#1a365d',
+      accent_color: '#ed8936',
+      card_color: '#ffffff',
+      text_color: '#1a365d',
+      font_family: 'Noto Sans KR',
+      font_size: 16
+    };
+
+    function applyConfig(config) {
+      const bg = config.background_color || defaultConfig.background_color;
+      const hdr = config.header_color || defaultConfig.header_color;
+      const accent = config.accent_color || defaultConfig.accent_color;
+      const card = config.card_color || defaultConfig.card_color;
+      const txt = config.text_color || defaultConfig.text_color;
+      const font = config.font_family || defaultConfig.font_family;
+      const size = config.font_size || defaultConfig.font_size;
+
+      document.getElementById('app').style.background = bg;
+      document.getElementById('header-bar').style.background = hdr;
+      document.getElementById('quiz-card').style.background = card;
+      document.getElementById('complete-screen').style.background = card;
+      document.getElementById('question-cn').style.color = txt;
+
+      document.getElementById('progress-bar').style.background = accent;
+      document.getElementById('prompt-text').textContent = config.prompt_text || defaultConfig.prompt_text;
+
+      document.body.style.fontFamily = `${font}, 'Noto Sans SC', sans-serif`;
+      document.getElementById('question-cn').style.fontSize = `${size * 1.5}px`;
+      document.getElementById('question-pinyin').style.fontSize = `${size * 0.85}px`;
+    }
+
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: (config) => { applyConfig(config); }
+    });
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      shuffle(countries);
+      renderQuestion();
+    });
+  </script>
+</body>
+</html>
